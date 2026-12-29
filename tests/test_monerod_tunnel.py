@@ -17,6 +17,7 @@ from fleet_console.monerod_node import (
     fetch_monerod,
     monerod_to_dict,
 )
+from fleet_console.render import _render_node_section
 
 FETCHED = "2026-08-19T13:00:00-06:00"
 
@@ -95,6 +96,60 @@ class TunnelFetchHealthTest(unittest.TestCase):
         )
         self.assertEqual(snap.status_label, "SYNCED")
         self.assertFalse(snap.binary_present)
+
+
+class RestrictedRpcShapeTest(unittest.TestCase):
+    """A restricted-RPC get_info is the REAL shape most private nodes answer
+    with (observed live 2026-12-29): no peer counts, empty version,
+    target_height 0 while syncing, mainnet bool instead of a nettype string.
+    The console must read it as SYNCED-with-unknowns, never as DOWN, fake
+    zeros, or a crash."""
+
+    RESTRICTED_RPC_INFO = {
+        "height": 3_838_919,
+        "target_height": 0,
+        "synchronized": True,
+        "busy_syncing": False,
+        "version": "",
+        "database_size": 118_111_600_640,  # exactly 110 GiB
+        "mainnet": True,
+    }
+
+    def _fetch(self) -> MoneroNodeSnapshot:
+        with tempfile.TemporaryDirectory() as td:
+            with (
+                patch("fleet_console.monerod_node.process_running", return_value=False),
+                patch("fleet_console.monerod_node.tunnel_listening", return_value=True),
+                patch("fleet_console.monerod_node._rpc", return_value=dict(self.RESTRICTED_RPC_INFO)),
+            ):
+                return fetch_monerod(
+                    rpc_url="http://127.0.0.1:18081/json_rpc",
+                    data_dir=Path(td),
+                    binary=_missing_exe(td),
+                )
+
+    def test_restricted_shape_is_synced_not_down(self) -> None:
+        snap = self._fetch()
+        self.assertTrue(snap.api_ok)
+        self.assertEqual(snap.status_label, "SYNCED")
+        # target_height 0 means "not reported"; fall back to height, not fake math
+        self.assertEqual(snap.target_height, 3_838_919)
+        self.assertEqual(snap.behind, 0)
+        # absent fields stay None — the renderer turns them into em-dashes
+        self.assertIsNone(snap.peers_out)
+        self.assertIsNone(snap.peers_in)
+        self.assertIsNone(snap.version)
+        self.assertIsNone(snap.tx_count)
+        self.assertIsNone(snap.nettype)
+        self.assertEqual(snap.database_gb, 110.0)
+
+    def test_render_of_restricted_shape_has_no_nones(self) -> None:
+        lines = _render_node_section(self._fetch())
+        body = "\n".join(lines)
+        self.assertNotIn("None", body)
+        self.assertIn("SYNCED", body)
+        self.assertIn("out — / in —", body)
+        self.assertIn("db 110.0 GB", body)
 
 
 if __name__ == "__main__":

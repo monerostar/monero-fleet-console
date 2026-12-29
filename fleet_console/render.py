@@ -41,6 +41,11 @@ def _fmt_xmr(v: float | None) -> str:
     return f"{v:.6f}"
 
 
+def _fmt(value) -> str:
+    """Restricted-RPC nulls render as an em-dash, never Python None."""
+    return "—" if value is None else value
+
+
 def _render_node_section(node: MoneroNodeSnapshot) -> list[str]:
     endpoint = getattr(node, "endpoint", None) or "—"
     lines = [
@@ -61,8 +66,8 @@ def _render_node_section(node: MoneroNodeSnapshot) -> list[str]:
         f"(behind {node.behind}) · synced={node.synchronized} · busy={node.busy_syncing}"
     )
     lines.append(
-        f"Peers: out {node.peers_out} / in {node.peers_in} · "
-        f"txs {node.tx_count} · db {node.database_gb} GB · {node.version or '—'}"
+        f"Peers: out {_fmt(node.peers_out)} / in {_fmt(node.peers_in)} · "
+        f"txs {_fmt(node.tx_count)} · db {node.database_gb} GB · {node.version or '—'}"
     )
     lines.append(f"RPC {node.rpc_url} · endpoint {endpoint}")
     return lines

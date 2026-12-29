@@ -60,6 +60,24 @@ python fleet_status.py --watchdog --force
 
 Match HashVault worker names to your xmrig `--pass` / worker names.
 
+### Node panel, real output
+
+A **restricted** `monerod` RPC — which is how a private node should answer —
+omits peer counts, returns an empty `version`, and reports
+`target_height: 0` until sync finishes. The panel renders unknowns as `—`,
+never fake zeros or Python `None`, and still reads the node `SYNCED` when
+it is synced. Observed live 2026-12-29 (endpoint label reflects the access
+path: local exe, SSH tunnel, or direct RPC — the same node answers identically):
+
+```text
+=== monerod RPC (node) ===
+Fetched: 2026-12-29T17:52:14-06:00
+Status: SYNCED · endpoint=ssh-tunnel-5800x
+Height: 3838919/3838919 (behind 0) · synced=True · busy=False
+Peers: out — / in — · txs — · db 110.0 GB · —
+RPC http://127.0.0.1:18081/json_rpc · endpoint ssh-tunnel-5800x
+```
+
 ## Units
 
 - Hive RandomX `hash` → **kH/s** as reported
@@ -116,11 +134,22 @@ See [`.env.example`](./.env.example). Useful extras:
 fleet_status.py          CLI entry
 fleet_console/           library
 scripts/                 cron wrappers
+tests/                   offline unittest fixtures (tunnel + restricted RPC shape)
 fleet.example.json       public template
 fleet.local.json         your map (gitignored)
 .env                     your secrets (gitignored)
 out/                     generated HTML (gitignored)
 ```
+
+## Tests
+
+```bash
+python -m unittest discover -s tests -q
+```
+
+Stdlib only, fully offline: canned `get_info` fixtures cover the healthy
+tunnel path and the restricted-RPC shape (missing peer counts, empty
+version, `target_height: 0`). No network, no tokens, no fleet config needed.
 
 ## Related
 
