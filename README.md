@@ -62,21 +62,24 @@ Match HashVault worker names to your xmrig `--pass` / worker names.
 
 ### Node panel, real output
 
-A **restricted** `monerod` RPC — which is how a private node should answer —
-omits peer counts, returns an empty `version`, and reports
-`target_height: 0` until sync finishes. The panel renders unknowns as `—`,
-never fake zeros or Python `None`, and still reads the node `SYNCED` when
-it is synced. Observed live 2026-12-29 (endpoint label reflects the access
-path: local exe, SSH tunnel, or direct RPC — the same node answers identically):
+A restricted `monerod` RPC hides peer counts and version on some builds and
+answers literal zeros on others (the fleet node reported 0/0 alongside
+synced=True on 2026-12-29; why, this panel does not claim to know). The
+panel distinguishes the cases: real values pass through, absent fields
+render as `—`, never as fake zeros or Python
+`None`. Actual render from the fleet's LAN full node, 2026-12-29, RPC URL
+shown as the repo default:
 
 ```text
 === monerod RPC (node) ===
-Fetched: 2026-12-29T17:52:14-06:00
-Status: SYNCED · endpoint=ssh-tunnel-5800x
-Height: 3838919/3838919 (behind 0) · synced=True · busy=False
-Peers: out — / in — · txs — · db 110.0 GB · —
-RPC http://127.0.0.1:18081/json_rpc · endpoint ssh-tunnel-5800x
+Fetched: 2026-12-29T17:58:10-06:00
+Status: SYNCED · endpoint=rpc-ok
+Height: 3838920/3838920 (behind 0) · synced=True · busy=False
+Peers: out 0 / in 0 · txs 66915298 · db 110.0 GB · —
 ```
+
+The null-fields shape (keys missing entirely, `target_height: 0`) is covered
+offline as a defensive fixture in `tests/`.
 
 ## Units
 

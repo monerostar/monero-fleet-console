@@ -99,11 +99,12 @@ class TunnelFetchHealthTest(unittest.TestCase):
 
 
 class RestrictedRpcShapeTest(unittest.TestCase):
-    """A restricted-RPC get_info is the REAL shape most private nodes answer
-    with (observed live 2026-12-29): no peer counts, empty version,
-    target_height 0 while syncing, mainnet bool instead of a nettype string.
-    The console must read it as SYNCED-with-unknowns, never as DOWN, fake
-    zeros, or a crash."""
+    """Defensive offline fixture: a trimmed/older get_info that omits peer
+    counts and tx_count entirely, reports target_height 0, and returns an
+    empty version (the live 2026-12-29 node does answer with empty version
+    and synced flags; whether key-absence vs zero-count appears depends on
+    build and restriction mode). The panel must read this as
+    SYNCED-with-unknowns, never DOWN, fake zeros, or a crash."""
 
     RESTRICTED_RPC_INFO = {
         "height": 3_838_919,
